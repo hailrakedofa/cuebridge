@@ -1,0 +1,636 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="description" content="Fix SRT subtitle delay and gradual drift in your browser. Two anchors, local video preview, and an offline download.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; media-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Cuebridge — Subtitle timing workbench</title>
+<style>:root{--paper:#f8f6f3;--card:#fffdfa;--ink:#251e2e;--muted:#61586b;--line:#e4dde7;--lav:#eee7ff;--accent:#5b35a5;--dark:#29203b;--mono:ui-monospace,SFMono-Regular,Consolas,monospace;--sans:system-ui,-apple-system,"Segoe UI",sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.45 var(--sans)}[hidden]{display:none!important}button,input{font:inherit}button{cursor:pointer}button:disabled{opacity:.55;cursor:not-allowed}button,input,label.file-button{transition:background-color 140ms,border-color 140ms,box-shadow 140ms}button:focus-visible,input:focus-visible,.file-button:focus-within,.skip:focus-visible{outline:3px solid #8050d8;outline-offset:3px}.sr,.skip:not(:focus){position:absolute;inline-size:1px;block-size:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}.skip:focus{position:fixed;top:8px;left:8px;z-index:9;background:#fff;padding:12px}
+.mast{background:var(--card);border-bottom:1px solid var(--line)}.mast-inner{max-width:1280px;margin:auto;padding:14px 38px;display:flex;align-items:center;gap:15px;min-height:64px}.brand{display:flex;align-items:center;gap:9px;font-size:19px;font-weight:780;letter-spacing:-.055em}.brand svg{flex:none}.mast-divider{height:19px;width:1px;background:var(--line)}.mast-label,.offline{font-size:12px;color:var(--muted)}.offline{margin-left:auto;display:flex;align-items:center;gap:7px;white-space:nowrap}.on{width:7px;height:7px;border-radius:50%;background:#348471;box-shadow:0 0 0 3px #dcece6}
+.wrap{max-width:1280px;margin:auto;padding:31px 38px 0}.intro{display:flex;align-items:end;justify-content:space-between;gap:12px;margin-bottom:23px}.eyebrow,.section-no,.anchor-head,.stats span,.cue-labels{font:700 10px/1.4 var(--mono);letter-spacing:.105em;color:#716382}.eyebrow{display:flex;align-items:center;gap:9px;margin:0 0 6px}.eyebrow-line{width:19px;height:2px;background:#9671db}.intro h1{font:500 clamp(56px,7vw,100px)/.94 Georgia,serif;letter-spacing:-.08em;margin:1px 0 12px}.intro em{font-weight:400;color:var(--accent)}.lede{margin:0;color:var(--muted);font-size:15px;max-width:56ch}.quiet,.file-button{border:1px solid var(--line);background:var(--card);color:var(--ink);padding:9px 12px;font-size:12px;font-weight:700;border-radius:8px;white-space:nowrap;min-height:38px}.quiet:hover:not(:disabled),.file-button:hover{background:#f0eafa;border-color:#c7b6dd}.quiet span{margin-right:4px}
+.filebar{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0;padding:10px 13px;border:1px solid var(--line);border-radius:12px;background:#f2edf6;margin:0 0 13px}.filehead{display:flex;align-items:center;gap:10px;min-width:0}.file-glyph{flex:none;display:grid;place-items:center;font:700 10px/1 var(--mono);color:#573f79;background:#e8dff6;border-radius:6px;width:37px;height:35px}.filemeta{display:grid;min-width:0;gap:2px}.filemeta b,.filemeta span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.filemeta b{font-size:13px}.filemeta span{font-size:11px;color:var(--muted)}.file-actions{display:flex;gap:7px;flex-wrap:wrap}.file-button{display:inline-flex;align-items:center;cursor:pointer;position:relative}.file-button input{position:absolute;width:1px;height:1px;opacity:0}.notice{margin:0 0 13px;padding:9px 12px;border-radius:8px;color:#453456;background:#eee6f9;font-size:13px}.notice.problem{color:#80243e;background:#f8e3e8}
+.top-grid{display:grid;grid-template-columns:minmax(0,1.58fr) minmax(0,1fr);gap:13px;align-items:stretch}.card{border:1px solid var(--line);border-radius:15px;background:var(--card);min-width:0;box-shadow:0 2px 12px #261e3610}.monitor,.anchors,.timeline,.cue-card{padding:16px}.card-head{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-bottom:12px}.section-no{display:flex;align-items:center;gap:7px;white-space:nowrap}.section-no span{display:inline-grid;place-items:center;border:1px solid #dcd1e9;border-radius:4px;padding:1px 4px;color:var(--accent);letter-spacing:0}.card h2{font-size:20px;letter-spacing:-.045em;line-height:1.15;margin:5px 0 0}.badge{padding:5px 9px;border:1px solid #e1d8ee;border-radius:30px;background:#f5effb;color:#5a4277;font-size:11px;font-weight:700;max-width:45%;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+.screen{position:relative;isolation:isolate;display:grid;place-items:center;overflow:hidden;border-radius:9px;background:#1b1726;aspect-ratio:2.13;color:white}.scene,.empty-scene,#video{position:absolute;inset:0;width:100%;height:100%}.scene svg{display:block;width:100%;height:100%}.scene-slate{position:absolute;top:10px;left:12px;font:600 9px var(--mono);letter-spacing:.11em;color:#f8e8ff;background:#21182e9c;border:1px solid #e6c8f360;padding:6px 8px;border-radius:4px}.scene-slate span{color:#d7acff}.empty-scene{display:grid;place-content:center;text-align:center;gap:5px;padding:12px;color:#e7ddf5;background:radial-gradient(ellipse at top,#3c2f51,#20182c 72%)}.empty-scene span{justify-self:center;font:700 11px var(--mono);border:1px solid #a890c8;color:#e0cdfd;border-radius:5px;padding:4px 6px}.empty-scene small{color:#c6b7d6}#video{object-fit:contain}.overlay{pointer-events:none;position:absolute;bottom:9%;max-width:94%;max-height:44%;overflow:hidden;border-radius:3px;padding:4px 10px;color:#fff;background:#171320eb;text-align:center;white-space:pre-line;font-size:clamp(12px,1.45vw,20px);line-height:1.3;font-weight:700;text-wrap:balance}.overlay:empty{display:none}
+.transport{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:11px;align-items:center;margin-top:9px}.play{width:36px;height:35px;border:0;border-radius:7px;background:#281e38;color:white;display:grid;place-items:center;font-size:13px}.play:hover:not(:disabled){background:#5a3d83}.transport input{min-width:0;width:100%;accent-color:#6c45ae;margin:0;cursor:pointer}.play-time{font:600 11px var(--mono);font-variant-numeric:tabular-nums;color:#4c4257}.preview-foot{margin-top:9px;display:flex;align-items:center;justify-content:space-between;gap:10px}.seg{display:flex;background:#f2edf5;border:1px solid #e7e0ed;padding:2px;border-radius:7px;flex:none}.seg button{border:0;background:transparent;border-radius:5px;color:var(--muted);padding:5px 8px;font-size:11px;font-weight:700;min-height:29px}.seg button[aria-pressed=true]{background:#5a349d;color:#fff}.seg button:hover:not([aria-pressed=true]){background:#e6dcf4}#preview-info{margin:0;font-size:11px;color:var(--muted);text-align:right;overflow-wrap:anywhere}
+.anchors{display:flex;flex-direction:column}.anchors .card-head{margin-bottom:8px}.help{width:32px;height:32px;border-radius:50%;border:1px solid var(--line);background:#f8f4fb;color:#513575;font-weight:800;flex:none}.help:hover{background:#ede1f8}.anchor-intro{margin:0 0 13px;font-size:13px;color:var(--muted);max-width:49ch}.info{margin:0 0 12px;padding:8px 10px;background:#f0e9f9;border-radius:7px;font-size:12px;color:#453657}.anchor-head,.anchor-entry{display:grid;grid-template-columns:40px minmax(0,1fr) minmax(0,1fr);gap:8px}.anchor-head{margin:0 0 5px;letter-spacing:.04em}.anchor-entry{margin-bottom:9px}.anchor-key{height:36px;display:grid;place-items:center;border:1px solid #d7c7eb;background:#efe5ff;color:#513186;border-radius:7px;font:800 13px var(--mono)}.key-b{background:#e4efea;color:#265c4c;border-color:#cadfd6}.anchor-entry input,.cue-search input{background:white;border:1px solid #d8ccdf;border-radius:7px;width:100%;height:36px;color:var(--ink);padding:5px 7px}.anchor-entry input{font:600 clamp(10px,1vw,13px) var(--mono);font-variant-numeric:tabular-nums}.anchor-entry input::placeholder,.cue-search input::placeholder{color:#72647d;opacity:1}.use-time{border:0;color:#52318e;background:none;padding:3px 2px;text-align:left;font-size:11px;font-weight:700;min-height:26px}.use-time:hover:not(:disabled){text-decoration:underline}.model{display:grid;gap:3px;background:#f0e9f9;border:1px solid #e8ddf5;border-radius:8px;padding:9px 10px;margin:2px 0 10px;color:#4b3568;font-size:12px}.model span:first-child{font-weight:800}.error{border:1px solid #e8bcc8;background:#f9e8ec;color:#792c42;margin:0 0 10px;border-radius:7px;padding:7px 9px;font-size:12px}.anchor-actions{display:flex;justify-content:space-between;align-items:center;gap:7px;margin-top:auto}.clear{border:0;background:none;font-weight:700;color:var(--muted);font-size:11px;padding:10px 2px;white-space:nowrap}.clear:hover{color:var(--accent);text-decoration:underline}.export{border:1px solid #532d92;background:#59349f;color:#fff;border-radius:8px;display:flex;gap:7px;align-items:center;padding:9px 12px;font-size:12px;font-weight:750;white-space:nowrap}.export:hover:not(:disabled){background:#482485}
+.timeline,.cue-card{margin-top:13px}.stats{display:flex;justify-content:end;gap:20px;text-align:left;white-space:nowrap}.stats div{display:grid;gap:3px}.stats span{letter-spacing:.04em;font-size:9px}.stats b{font:700 14px var(--mono);color:#503480;font-variant-numeric:tabular-nums}.rail-panel{padding:4px 0 0}.ruler,.rail-row{display:grid;grid-template-columns:96px minmax(0,1fr);align-items:center;gap:9px}.ruler{height:17px}.ticks{display:flex;justify-content:space-between;gap:3px;color:#695d73;font:600 10px var(--mono)}.rail-row{margin-bottom:5px}.rail-row>span{display:flex;gap:6px;align-items:center;font-size:11px;font-weight:700;color:#574b63}.legend{width:9px;height:9px;border-radius:2px}.legend.before{background:#a392b4}.legend.after{background:#7b4dcc}.rail{height:25px;position:relative;border-radius:4px;background:repeating-linear-gradient(90deg,#f4eef8,#f4eef8 calc(25% - 1px),#dfd3e7 calc(25% - 1px),#dfd3e7 25%);overflow:hidden}.cue-bar{position:absolute;top:5px;height:15px;border-radius:3px;min-width:1px;background:#a392b4;opacity:.86}.cue-bar.final{background:#8557c6}.cue-bar.chosen{outline:2px solid #2c1a52;outline-offset:1px;z-index:1}.needle,.anchor-marker{position:absolute;left:0;top:0;bottom:0;width:2px;background:#462283;z-index:3;pointer-events:none}.anchor-marker{width:1px;background:#5e3d83;box-shadow:0 0 0 1px #fff7;z-index:2}.anchor-marker.b{background:#186e5c}.timeline-foot{margin:7px 0 0;color:var(--muted);font-size:11px}.cue-search input{font-size:13px}.cue-labels,.cue-row{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,.72fr) minmax(0,.8fr) auto;align-items:center;gap:11px}.cue-labels{padding:8px;border-bottom:1px solid var(--line);font-size:9px}.cue-row{padding:5px 8px;border-bottom:1px solid #f0ebf1;min-height:43px}.cue-row.chosen{background:#f5eefb;border-radius:5px}.cue-review{border:0;background:none;color:var(--ink);text-align:left;width:100%;display:flex;gap:8px;align-items:baseline;font-size:12px;padding:4px 0;font-weight:670;min-height:31px;overflow-wrap:anywhere}.cue-review:hover{color:#583293;text-decoration:underline}.cue-review small{font:700 10px var(--mono);color:#715892;flex:none}.cue-time{font:600 11px var(--mono);color:#51445e;white-space:nowrap}.cue-time.correct{color:#573489}.cue-time.warn{color:#842e45;white-space:normal}.cue-buttons{display:flex;gap:4px}.cue-buttons button{border:1px solid #dfd5e8;background:#faf6fc;color:#4d326e;border-radius:5px;padding:4px 6px;font-size:10px;font-weight:700;min-height:28px;white-space:nowrap}.cue-buttons button:hover{background:#eee4fb}.pagination{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px;color:var(--muted);font-size:12px}.pagination .quiet{min-height:32px;padding:5px 8px}.cue-empty{padding:13px 8px;color:var(--muted);font-size:13px}footer{display:flex;justify-content:space-between;gap:12px;padding:16px 0 22px;color:var(--muted);font-size:11px}
+@media(max-width:920px){.wrap,.mast-inner{padding-left:22px;padding-right:22px}.preview-foot{flex-wrap:wrap}.stats{gap:12px}}@media(max-width:760px){.top-grid{grid-template-columns:minmax(0,1fr)}.wrap{padding-top:23px}.anchor-entry input{font-size:13px}.mast-label,.mast-divider{display:none}.preview-foot{flex-wrap:nowrap}.anchor-intro{max-width:none}}@media(max-width:500px){.wrap,.mast-inner{padding-left:12px;padding-right:12px}.mast-inner{min-height:55px;padding-top:9px;padding-bottom:9px}.brand{font-size:17px}.brand svg{width:29px;height:29px}.offline{font-size:10px}.intro{align-items:start;flex-direction:column;margin-bottom:12px}.intro h1{font-size:64px}.lede{font-size:13px}.filebar{align-items:start;flex-direction:column}.file-actions{display:grid;grid-template-columns:1fr 1fr;width:100%}.file-button{justify-content:center}.monitor,.anchors,.timeline,.cue-card{padding:11px}.card-head{gap:5px}.screen{aspect-ratio:1.72}.scene-slate{font-size:7px;top:6px;left:6px}.preview-foot{gap:5px}#preview-info{font-size:10px}.timeline .card-head{align-items:start;flex-direction:column;gap:10px}.stats{width:100%;justify-content:space-between;gap:4px}.stats b{font-size:12px}.ruler,.rail-row{grid-template-columns:72px minmax(0,1fr);gap:4px}.ticks{font-size:8px}.cue-labels{display:none}.cue-row{grid-template-columns:1fr 1fr;gap:5px}.cue-review,.cue-buttons{grid-column:1/-1}.cue-time::before{content:"Original ";font:600 9px var(--sans);color:var(--muted)}.cue-time.correct::before,.cue-time.warn::before{content:"Corrected "}.cue-time{font-size:10px}.cue-search{width:44%}.cue-search input{font-size:12px}footer{flex-direction:column;gap:4px}}@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;scroll-behavior:auto!important}}
+
+
+.nudge{display:flex;gap:4px}.nudge button{min-height:29px;background:var(--card);border:1px solid var(--line);border-radius:5px;color:#513575;font:700 10px var(--mono);padding:5px 6px;white-space:nowrap}.nudge button:hover{background:#eee5fb}.preview-meta{margin-top:5px}#preview-info{text-align:left}
+
+.anchor-deltas{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px;border-top:1px solid #eee6f2;margin:0 0 10px;padding:10px 4px 0;color:#59456e}.anchor-deltas div{display:grid;gap:3px}.anchor-deltas div:last-child{text-align:right}.anchor-deltas span{font:700 9px var(--mono);letter-spacing:.05em}.anchor-deltas b{font:800 14px var(--mono);color:#4d3377}.anchor-deltas div:last-child b{color:#2a624f}</style>
+</head>
+<body>
+<a class="skip" href="#workbench">Skip to workbench</a>
+<header class="mast"><div class="mast-inner">
+  <div class="brand"><svg width="33" height="33" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#251d35"/><path d="M9 15h10l4 5h8M9 25h10l4-5h8" fill="none" stroke="#dcd0ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="10" cy="15" r="3" fill="#a98bff"/><circle cx="10" cy="25" r="3" fill="#f1e9ff"/><circle cx="31" cy="20" r="3" fill="#dcd0ff"/></svg><span>Cuebridge</span></div>
+  <span class="mast-divider"></span><span class="mast-label">Subtitle timing workbench</span>
+  <span class="offline"><span class="on"></span> Offline · stays on device</span>
+</div></header>
+<main class="wrap" id="workbench">
+  <section class="intro" aria-labelledby="title">
+    <div><p class="eyebrow"><span class="eyebrow-line"></span> POST-PRODUCTION / SUBRIP</p><h1 id="title">Fix the <em>drift.</em></h1><p class="lede">Match captions to the moment they’re spoken, even when a simple shift isn’t enough.</p></div>
+    <button type="button" class="quiet" id="demo-reset"><span aria-hidden="true">↺</span> Load sample</button>
+  </section>
+  <div class="filebar" aria-label="Project files">
+    <div class="filehead"><span class="file-glyph" aria-hidden="true">SRT</span><div class="filemeta"><b id="project-name">north-pier.srt</b><span id="project-detail">Sample · 10 cues</span></div></div>
+    <div class="file-actions">
+      <label class="file-button" for="srt-file">Open SRT<input id="srt-file" type="file" accept=".srt,application/x-subrip,text/plain"></label>
+      <label class="file-button" for="video-file">Add local video<input id="video-file" type="file" accept="video/*,.mkv,.mp4,.webm,.mov"></label>
+    </div>
+  </div>
+  <p id="notice" role="status" class="notice" hidden></p>
+  <div class="top-grid">
+    <section class="card monitor" aria-labelledby="preview-title">
+      <div class="card-head"><div><div class="section-no"><span>01</span> PREVIEW</div><h2 id="preview-title">Watch the timing</h2></div><div id="source-badge" class="badge">Sample scene</div></div>
+      <div class="screen" id="screen">
+        <div id="scene" class="scene" aria-hidden="true">
+          <svg viewBox="0 0 760 340" preserveAspectRatio="xMidYMid slice" width="760" height="340">
+          <defs>
+            <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#18152b"/><stop offset=".54" stop-color="#694e74"/><stop offset="1" stop-color="#bf8090"/></linearGradient>
+            <linearGradient id="water" x2="0" y2="1"><stop stop-color="#514260"/><stop offset=".58" stop-color="#272538"/><stop offset="1" stop-color="#171825"/></linearGradient>
+            <radialGradient id="lamp"><stop stop-color="#ffe0ab" stop-opacity=".65"/><stop offset="1" stop-color="#ff9c8b" stop-opacity="0"/></radialGradient>
+            <pattern id="lines" width="8" height="5" patternUnits="userSpaceOnUse"><path d="M0 .5h8" stroke="#fff" opacity=".045"/></pattern>
+          </defs>
+          <path d="M0 0h760v205H0z" fill="url(#sky)"/>
+          <path d="M0 199l107-39 71 16 68-25 124 31 61-18 79 21 75-23 175 40v28H0z" fill="#282336"/>
+          <path d="M0 205h760v135H0z" fill="url(#water)"/>
+          <path d="M0 224l147-6m27 15h183m66-13 274 3M22 257l108 1m152-4h98m134 5 118-3m14-20h89M96 284l128 2m373-8h109m-414 29h230M3 304h115m459 16h149" stroke="#b78baf" opacity=".22"/>
+          <path d="M413 231h295v9H401zm-20-1 19-9 297 1v9zM436 238h6v42h-6zm185 0h7v32h-7zM693 238h6v34h-6z" fill="#191824"/>
+          <path d="M655 225v-80m-15 5 15-8 15 8m-24 1 2 10h14l2-10z" stroke="#1a1723" stroke-width="3" fill="#272132"/>
+          <ellipse cx="655" cy="154" rx="61" ry="44" fill="url(#lamp)"/>
+          <path d="M650 152h11l-1 6h-9z" fill="#ffdfae"/><path d="M650 247h10m-17 6h22m-13 8h9" stroke="#ffd2aa" opacity=".36"/>
+          <path d="M0 0h760v340H0z" fill="url(#lines)"/>
+          </svg>
+          <span class="scene-slate">NORTH PIER<span> / </span> TIMING STUDY</span>
+        </div>
+        <div id="empty-scene" class="empty-scene" hidden><span>CC</span><strong>Sync without a video</strong><small>Enter known timestamps, or add a local video to find them.</small></div>
+        <video id="video" playsinline preload="metadata" aria-label="Local video preview" hidden></video>
+        <output id="overlay" class="overlay" aria-live="off"></output>
+      </div>
+      <div class="transport">
+        <button id="play" type="button" aria-label="Play preview" class="play" title="Play or pause preview"></button>
+        <label class="sr" for="scrub">Preview position</label><input id="scrub" type="range" min="0" max="48000" value="35600" step="1">
+        <output id="play-time" aria-live="off" class="play-time">00:00:35.600</output>
+      </div>
+      <div class="preview-foot">
+        <div class="seg" role="group" aria-label="Caption tracks"><button id="preview-before" type="button" aria-pressed="false">Original</button><button id="preview-after" type="button" aria-pressed="true">Corrected</button></div>
+        <div class="nudge" role="group" aria-label="Fine seek"><button id="nudge-back" type="button" aria-label="−0.1 s: seek backward">−0.1 s</button><button id="nudge-next" type="button" aria-label="+0.1 s: seek forward">+0.1 s</button></div>
+      </div>
+      <div class="preview-meta"><p id="preview-info">A synthetic picture and clock; no audio.</p>
+      </div>
+    </section>
+    <section class="card anchors" aria-labelledby="anchors-title">
+      <div class="card-head"><div><div class="section-no"><span>02</span> ALIGN</div><h2 id="anchors-title">Set your anchors</h2></div><button id="help" type="button" aria-label="How to set anchors" class="help">?</button></div>
+      <p class="anchor-intro">Pick a line early and another late. Enter when each line actually starts in the video.</p>
+      <p id="anchor-help" class="info" hidden>On a cue below, choose <b>Use for A</b> or <b>Use for B</b>. Play or scrub the video, pause on the first spoken sound, then choose <b>Use playhead</b>. One anchor shifts. Two anchors also correct growing drift.</p>
+      <div class="anchor-head" aria-hidden="true"><span>ANCHOR</span><span>SUBTITLE START</span><span>VIDEO START</span></div>
+      <div class="anchor-entry"><span class="anchor-key key-a" aria-hidden="true">A</span><div><label class="sr" for="a-source">Anchor A subtitle start</label><input id="a-source" type="text" maxlength="18" aria-describedby="anchor-format" placeholder="00:04.000"></div><div><label class="sr" for="a-target">Anchor A video start</label><input id="a-target" type="text" maxlength="18" aria-describedby="anchor-format" placeholder="00:04.400"><button type="button" id="a-grab" class="use-time">Use playhead<span class="sr"> for A</span></button></div></div>
+      <div class="anchor-entry"><span class="anchor-key key-b" aria-hidden="true">B</span><div><label class="sr" for="b-source">Anchor B subtitle start</label><input id="b-source" type="text" maxlength="18" aria-describedby="anchor-format" placeholder="Optional"></div><div><label class="sr" for="b-target">Anchor B video start</label><input id="b-target" type="text" maxlength="18" aria-describedby="anchor-format" placeholder="Optional"><button type="button" id="b-grab" class="use-time">Use playhead<span class="sr"> for B</span></button></div></div>
+      <p id="anchor-format" class="sr">Use seconds or a clock value, for example 4.4 or 00:00:04.400.</p>
+      <div class="model" id="model"><span id="model-label">Drift + offset</span><span id="model-explain">An offset-only fix would miss by 1.200 s at B.</span></div>
+      <div class="anchor-deltas" id="anchor-deltas" hidden>
+        <div><span>EARLY · A</span><b id="delta-a"></b></div>
+        <svg viewBox="0 0 50 22" width="50" height="22" aria-hidden="true"><path d="M5 14H45" stroke="#d9cce8" stroke-dasharray="3 3"/><path id="drift-line" d="M5 14L45 7" stroke="#8155bf" stroke-width="1.5"/><circle cx="5" cy="14" r="3" fill="#8155bf"/><circle id="drift-dot" cx="45" cy="7" r="3" fill="#2a6f5c"/></svg>
+        <div><span>LATE · B</span><b id="delta-b"></b></div>
+      </div>
+      <p id="anchor-error" class="error" role="alert" hidden></p>
+      <div class="anchor-actions"><button type="button" class="clear" id="reset">Clear anchors</button><button type="button" class="export" id="download"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2v11m-4-4 4 4 4-4M4 13v4h12v-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg> Save fixed SRT</button></div>
+    </section>
+  </div>
+  <section class="card timeline" aria-labelledby="timeline-title">
+    <div class="card-head"><div><div class="section-no"><span>03</span> COMPARE</div><h2 id="timeline-title">See what moved</h2></div><div class="stats"><div><span>OFFSET AT 0</span><b id="offset">+240 ms</b></div><div><span>TIME SCALE</span><b id="scale">1.04×</b></div><div><span>MAX SHIFT</span><b id="maxshift">2.080 s</b></div></div></div>
+    <div class="rail-panel">
+      <div class="ruler"><span></span><div class="ticks" id="ticks"></div></div>
+      <div class="rail-row"><span><i class="legend before"></i>Original</span><div class="rail" id="before-rail" aria-hidden="true"></div></div>
+      <div class="rail-row"><span><i class="legend after"></i>Corrected</span><div class="rail" id="after-rail" aria-hidden="true"></div></div>
+    </div>
+    <p class="timeline-foot" id="timeline-info">Choose a cue to focus around it. The purple line is the preview playhead.</p>
+  </section>
+  <section class="card cue-card" aria-labelledby="cue-title">
+    <div class="card-head"><div><div class="section-no"><span>04</span> REVIEW</div><h2 id="cue-title">Cue list</h2></div><div class="cue-search"><label class="sr" for="search">Search subtitle text</label><input id="search" type="search" maxlength="160" placeholder="Find a line…"></div></div>
+    <div class="cue-labels" aria-hidden="true"><span>LINE</span><span>ORIGINAL START</span><span>CORRECTED START</span><span>SET ANCHOR</span></div>
+    <div id="cue-list" role="list" aria-label="Subtitle cues"></div>
+    <div class="pagination"><button id="earlier" type="button" class="quiet">← Previous</button><span id="pagination-info"></span><button id="later" type="button" class="quiet">Next →</button></div>
+  </section>
+  <footer><span>Cuebridge · Subtitle timing, not text editing.</span><span>SubRip (.srt) in → SubRip (.srt) out. Nothing uploaded.</span></footer>
+</main>
+<script>'use strict';
+/* Pure timing engine. All transforms happen in integer milliseconds. */
+const Cuebridge = (() => {
+  const LIMIT = 3_599_999_999; // 999:59:59.999
+  const INPUT_BYTES = 5 * 1024 * 1024;
+  const MAX_CUES = 12000;
+  const STAMP = String.raw`\d{1,3}:\d{2}:\d{2}[,.]\d{3}`;
+  const TIMING = new RegExp(String.raw`^\s*(${STAMP})\s*-->\s*(${STAMP})([ \t].*)?$`);
+  const IDENTITY = Object.freeze({ scale: 1, intercept: 0, numerator: 1n, denominator: 1n, source: 0, target: 0, drift: 0 });
+  function parseClock(value) {
+    const s = String(value).trim();
+    const m = s.match(/^(?:(\d{1,3}):)?(\d{1,2}):(\d{2})(?:[.,](\d{1,3}))?$/);
+    if (!m || +m[2] >= 60 || +m[3] >= 60) throw new Error('Use a time like 04.400, 01:13.250 or 00:01:13.250.');
+    return ((+(m[1] || 0) * 60 + +m[2]) * 60 + +m[3]) * 1000 + +(m[4] || '').padEnd(3, '0');
+  }
+  function parseTime(value) {
+    const s = String(value ?? '').trim();
+    if (!/^\d{1,7}(?:[.,]\d{1,3})?$/.test(s)) return parseClock(s);
+    const [sec, frac = ''] = s.split(/[.,]/);
+    const n = +sec * 1000 + +frac.padEnd(3, '0');
+    if (n > LIMIT) throw new Error('Times must stay below 1000 hours.');
+    return n;
+  }
+  function stamp(ms, sep = '.') {
+    if (!Number.isSafeInteger(ms) || ms < 0 || ms > LIMIT) throw new Error('Time is outside the subtitle range.');
+    const h = Math.floor(ms / 3600000), m = Math.floor(ms / 60000) % 60, s = Math.floor(ms / 1000) % 60;
+    return [h, m, s].map(n => String(n).padStart(2, '0')).join(':') + sep + String(ms % 1000).padStart(3, '0');
+  }
+  function decode(buffer) {
+    const bytes = new Uint8Array(buffer);
+    if (bytes.length > INPUT_BYTES) throw new Error('This subtitle file is over the 5 MiB limit.');
+    const encoding = bytes[0] === 0xff && bytes[1] === 0xfe ? 'utf-16le' :
+      bytes[0] === 0xfe && bytes[1] === 0xff ? 'utf-16be' : 'utf-8';
+    let value;
+    try { value = new TextDecoder(encoding, { fatal: true }).decode(bytes); }
+    catch { throw new Error('Save this SRT as UTF-8 or BOM-tagged UTF-16 and try again.'); }
+    if (value.includes('\0')) throw new Error('This does not look like a Unicode SRT. Try re-saving as UTF-8.');
+    return value;
+  }
+  function parseSrt(input) {
+    if (typeof input !== 'string' || input.length > INPUT_BYTES) throw new Error('Subtitle input is over the 5 MiB limit.');
+    const body = input.replace(/^\ufeff/, '').replace(/\r\n?/g, '\n').replace(/^(?:[\t ]*\n)+|(?:\n[\t ]*)+$/g, '');
+    if (!body.trim()) throw new Error('There are no cues in this subtitle file.');
+    if (/^WEBVTT(?:\s|$)/.test(body)) throw new Error('This is WebVTT. Cuebridge accepts SubRip (.srt) only.');
+    const blocks = body.split(/\n(?:[ \t]*\n)+/);
+    if (blocks.length > MAX_CUES) throw new Error('A project can have at most 12,000 cues.');
+    return blocks.map((block, i) => {
+      const lines = block.split('\n');
+      if (/^\s*\d{1,9}\s*$/.test(lines[0])) lines.shift();
+      const parts = TIMING.exec(lines.shift() ?? '');
+      if (!parts || !lines.some(line => line.trim())) throw new Error('Cue ' + (i + 1) + ': expected a timing line and caption text.');
+      let start, end;
+      try { start = parseClock(parts[1]); end = parseClock(parts[2]); }
+      catch { throw new Error('Cue ' + (i + 1) + ': invalid clock time.'); }
+      if (end <= start) throw new Error('Cue ' + (i + 1) + ': end must follow start.');
+      return { id: i + 1, start, end, text: lines.join('\n'), settings: parts[3] ?? '' };
+    });
+  }
+  function model(a, b) {
+    if (!a) return IDENTITY;
+    for (const anchor of [a, b].filter(Boolean)) {
+      if (![anchor.source, anchor.target].every(n => Number.isSafeInteger(n) && n >= 0 && n <= LIMIT)) {
+        throw new Error('Anchor times must be valid nonnegative millisecond values.');
+      }
+    }
+    const numerator = b ? BigInt(b.target - a.target) : 1n;
+    const denominator = b ? BigInt(b.source - a.source) : 1n;
+    if (denominator <= 0n || numerator <= 0n) throw new Error('Anchor B must come after A in both the subtitle and the video.');
+    const scale = Number(numerator) / Number(denominator);
+    const intercept = a.target - scale * a.source;
+    const drift = b ? (b.target - b.source) - (a.target - a.source) : 0;
+    return { scale, numerator, denominator, source: a.source, target: a.target, intercept, drift };
+  }
+  function mapTime(ms, m) {
+    const value = BigInt(ms - m.source) * m.numerator + BigInt(m.target) * m.denominator;
+    const magnitude = value < 0n ? -value : value;
+    const rounded = (magnitude + m.denominator / 2n) / m.denominator;
+    const signed = value < 0n ? -rounded : rounded;
+    if (signed > BigInt(LIMIT)) throw new Error('This timing map would put cues at 1000 hours or later. Check your anchors.');
+    // Values below zero are only used for clipping/dropping.
+    return signed < BigInt(-LIMIT) ? -LIMIT : Number(signed);
+  }
+  function retime(cues, m) {
+    let dropped = 0, clipped = 0, lengthened = 0, maxShift = 0;
+    const out = [], byId = new Map(), flags = new Map();
+    for (const c of cues) {
+      let start = mapTime(c.start, m), end = mapTime(c.end, m);
+      // Round absolute endpoints only once. Preserve very short positive cues at 1 ms.
+      if (end < 0 || (end === 0 && (BigInt(c.end - m.source) * m.numerator + BigInt(m.target) * m.denominator) <= 0n)) {
+        dropped++; flags.set(c.id, 'Before zero'); continue;
+      }
+      if (start < 0) { start = 0; clipped++; flags.set(c.id, 'Trimmed at zero'); }
+      if (end <= start) {
+        if (start === LIMIT) throw new Error('A cue would extend beyond the maximum supported time.');
+        end = start + 1; lengthened++; flags.set(c.id, 'Kept at least 1 ms');
+      }
+      maxShift = Math.max(maxShift, Math.abs(start - c.start), Math.abs(end - c.end));
+      const next = { ...c, start, end };
+      out.push(next); byId.set(c.id, next);
+    }
+    return { cues: out, byId, flags, dropped, clipped, lengthened, maxShift };
+  }
+  function exportSrt(cues) {
+    return cues.map((c, i) => (i + 1) + '\r\n' + stamp(c.start, ',') + ' --> ' + stamp(c.end, ',') +
+      c.settings + '\r\n' + c.text.replace(/\n/g, '\r\n')).join('\r\n\r\n') + (cues.length ? '\r\n' : '');
+  }
+  function plain(text) {
+    // No HTML is inserted into the preview. Preserve all original text on export.
+    return text.replace(/<\/?(?:i|b|u|font|s)\b[^>]*>/gi, '').replace(/\{\\an[1-9]\}/g, '');
+  }
+  function makeIndex(cues) {
+    const sorted = [...cues].sort((a, b) => a.start - b.start || a.id - b.id);
+    const prefix = []; let end = -1;
+    for (const c of sorted) { end = Math.max(end, c.end); prefix.push(end); }
+    return { sorted, prefix };
+  }
+  function activeAt(index, ms) {
+    const { sorted, prefix } = index;
+    let l = 0, r = sorted.length;
+    while (l < r) {
+      const q = (l + r) >> 1;
+      if (sorted[q].start <= ms) l = q + 1; else r = q;
+    }
+    const found = [];
+    for (let i = l - 1; i >= 0 && prefix[i] > ms; i--) if (sorted[i].end > ms) found.push(sorted[i]);
+    return found.reverse();
+  }
+  return { LIMIT, MAX_CUES, INPUT_BYTES, parseClock, parseTime, stamp, decode, parseSrt, model, mapTime, retime, exportSrt, plain, makeIndex, activeAt };
+})();
+if (typeof module !== 'undefined') module.exports = Cuebridge;</script>
+<script>'use strict';
+(() => {
+  const C = Cuebridge;
+  const $ = id => document.getElementById(id);
+  const make = (name, className, value) => {
+    const el = document.createElement(name);
+    if (className) el.className = className;
+    if (value !== undefined) el.textContent = value;
+    return el;
+  };
+  const demo = [
+    [1800, 2950, 'NORTH PIER RADIO'],
+    [4000, 5800, 'Can you see the harbor light?'],
+    [7100, 9600, 'I can. It’s the only one still on.'],
+    [11600, 14500, 'Leave the rope where the tide can’t reach it.'],
+    [16500, 18200, 'There’s another boat coming in.'],
+    [20300, 22600, 'Wait until you hear the bell.'],
+    [27300, 29800, 'Did you leave the cabin unlocked?'],
+    [34000, 35250, 'The ferry’s here.'],
+    [38300, 41000, 'Take the lantern when you go.'],
+    [44000, 46000, 'See you on the other side.']
+  ].map(([start, end, text], i) => ({ id: i + 1, start, end, text, settings: '' }));
+  const demoLen = 49000;
+  const fields = ['a-source', 'a-target', 'b-source', 'b-target'];
+  let cues = [], result, map, invalid = false, selected = null, position = 0, mode = 'after';
+  let name = '', isDemo = false, page = 0, filtered = [], indexBefore, indexAfter, visibleNeedles = [], bounds = [0, demoLen];
+  let playing = false, lastFrame = 0, animation = 0, videoUrl = '', duration = 0, readKey = 0;
+  const perPage = 8, video = $('video');
+  const seconds = ms => (ms / 1000).toFixed(3) + ' s';
+  function signed(ms) {
+    const n = Math.round(ms);
+    return n === 0 ? '0 ms' : (n < 0 ? '−' : '+') + (Math.abs(n) < 1000 ? Math.abs(n) + ' ms' : seconds(Math.abs(n)));
+  }
+  function showNotice(text, type = '') {
+    const el = $('notice');
+    el.textContent = text;
+    el.hidden = !text;
+    el.classList.toggle('problem', type === 'error');
+  }
+  function endTime(list) { return list.reduce((m, c) => Math.max(m, c.end), 0); }
+  function extent() { return Math.max(1000, endTime(cues), endTime(result?.cues ?? []), isDemo ? demoLen : 0, duration); }
+  function playLimit() { return videoUrl && duration > 0 ? duration : isDemo ? demoLen : extent(); }
+  function updateOverlay() {
+    $('scrub').value = position;
+    $('play-time').value = C.stamp(position);
+    $('scrub').setAttribute('aria-valuetext', C.stamp(position));
+    const source = mode === 'before' || invalid ? indexBefore : indexAfter;
+    const lines = C.activeAt(source, position).slice(0, 3).map(c => C.plain(c.text)).join('\n');
+    if ($('overlay').value !== lines) $('overlay').value = lines;
+    for (const needle of visibleNeedles) {
+      needle.hidden = position < bounds[0] || position > bounds[1];
+      needle.style.left = 'min(calc(100% - 2px), ' + (((position - bounds[0]) / (bounds[1] - bounds[0])) * 100).toFixed(4) + '%)';
+    }
+  }
+  function setPosition(ms, seek = true) {
+    position = Math.max(0, Math.min(Math.round(ms), playLimit()));
+    if (seek && videoUrl && duration > 0 && Math.abs(video.currentTime * 1000 - position) > .4) video.currentTime = position / 1000;
+    updateOverlay();
+  }
+  function playButton() {
+    const ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns,'svg');
+    svg.setAttribute('width','16'); svg.setAttribute('height','16'); svg.setAttribute('viewBox','0 0 16 16');
+    svg.setAttribute('aria-hidden','true');
+    const path = document.createElementNS(ns,'path');
+    path.setAttribute('fill','currentColor');
+    path.setAttribute('d',playing ? 'M4 3h3v10H4zm5 0h3v10H9z' : 'M5 2.8l8 5.2-8 5.2z');
+    svg.append(path); $('play').replaceChildren(svg);
+    $('play').setAttribute('aria-label', playing ? 'Pause preview' : 'Play preview');
+  }
+  function pause() {
+    playing = false;
+    if (animation) cancelAnimationFrame(animation);
+    animation = 0;
+    if (!video.paused) video.pause();
+    playButton();
+  }
+  function frame(now) {
+    if (!playing || !isDemo || videoUrl) return;
+    const step = Math.min(100, Math.max(0, now - lastFrame));
+    lastFrame = now;
+    setPosition(position + step, false);
+    if (position >= demoLen) pause(); else animation = requestAnimationFrame(frame);
+  }
+  function updateMedia() {
+    const loaded = videoUrl && duration > 0;
+    video.hidden = !loaded;
+    $('scene').hidden = Boolean(videoUrl) || !isDemo;
+    $('empty-scene').hidden = Boolean(loaded) || (!videoUrl && isDemo);
+    $('play').disabled = !(loaded || (isDemo && !videoUrl));
+    $('source-badge').textContent = loaded ? 'Local video' : isDemo && !videoUrl ? 'Sample scene' : 'Clock only';
+    $('preview-info').textContent = loaded ? 'Playback stays on this device.' : isDemo && !videoUrl ? 'A synthetic scene and clock; no audio.' : 'Scrub the clock, or add compatible video.';
+    $('scrub').max = playLimit();
+  }
+  function removeVideo() {
+    pause();
+    if (!videoUrl) return;
+    const gone = videoUrl;
+    videoUrl = '';
+    duration = 0;
+    video.removeAttribute('src');
+    video.load();
+    URL.revokeObjectURL(gone);
+  }
+  function updateInputs() {
+    $('project-name').textContent = name;
+    $('project-detail').textContent = (isDemo ? 'Sample · ' : '') + cues.length.toLocaleString('en-US') + (cues.length === 1 ? ' cue' : ' cues');
+  }
+  function anchors() {
+    const values = fields.map(id => $(id).value.trim());
+    const get = (a, b, letter) => {
+      if (!a && !b) return null;
+      if (!a || !b) throw new Error('Enter both times for anchor ' + letter + '.');
+      try { return { source: C.parseTime(a), target: C.parseTime(b) }; }
+      catch (e) { throw new Error('Anchor ' + letter + ': ' + e.message); }
+    };
+    const a = get(values[0], values[1], 'A'), b = get(values[2], values[3], 'B');
+    if (!a && b) throw new Error('Set anchor A before using B.');
+    return { a, b };
+  }
+  let pins = { a: null, b: null };
+  function sync() {
+    invalid = false;
+    let error = '';
+    try {
+      const p = anchors();
+      map = C.model(p.a, p.b);
+      result = C.retime(cues, map);
+      pins = p;
+    } catch (e) {
+      invalid = true; error = e.message;
+      map = C.model();
+      result = C.retime(cues, map);
+      pins = { a: null, b: null };
+    }
+    indexBefore = C.makeIndex(cues);
+    indexAfter = C.makeIndex(result.cues);
+    $('anchor-error').hidden = !error;
+    if ($('anchor-error').textContent !== error) $('anchor-error').textContent = error;
+    fields.forEach(id => $(id).setAttribute('aria-invalid', invalid && $(id).value.trim() ? 'true' : 'false'));
+    ['a-grab','b-grab'].forEach(id => { $(id).disabled = !cues.length; });
+    $('download').disabled = invalid || !pins.a || !result.cues.length;
+    $('model-label').textContent = invalid ? 'Timing map incomplete' : !pins.a ? 'Original timing' : pins.b && map.drift ? 'Drift + offset' : 'Offset only';
+    $('model-explain').textContent = invalid ? 'Previewing the original. Export is paused until both times are valid.' :
+      !pins.a ? 'Enter an early anchor to shift the file.' : pins.b && map.drift ? 'An offset-only fix would miss by ' + seconds(Math.abs(map.drift)) + ' at B.' :
+      'Every cue shifts by the same amount. Add B to correct gradual drift.';
+    $('anchor-deltas').hidden = invalid || !pins.b;
+    if (pins.b) {
+      $('delta-a').textContent = signed(pins.a.target - pins.a.source);
+      $('delta-b').textContent = signed(pins.b.target - pins.b.source);
+      const y = map.drift > 0 ? 6 : map.drift < 0 ? 19 : 14;
+      $('drift-line').setAttribute('d','M5 14L45 ' + y);
+      $('drift-dot').setAttribute('cy',y);
+    }
+    $('offset').textContent = invalid ? '—' : signed(map.intercept);
+    $('scale').textContent = invalid ? '—' : Number(map.scale.toPrecision(6)).toString() + '×';
+    $('maxshift').textContent = invalid ? '—' : seconds(result.maxShift);
+    updateMedia();
+    setPosition(position, false);
+    renderRail();
+    patchRows();
+    updateOverlay();
+  }
+  function tick(ms, span) {
+    const s = Math.round(ms / 1000);
+    if (span < 9000) return (ms / 1000).toFixed(1) + 's';
+    if (span < 90000) return s + 's';
+    if (span < 3600000) return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+    return Math.floor(s / 3600) + 'h' + String(Math.floor(s / 60) % 60).padStart(2,'0');
+  }
+  function renderRail() {
+    const total = extent();
+    const base = selected == null ? null : cues[selected - 1];
+    const adjusted = selected == null ? null : result.byId.get(selected);
+    const left = base ? Math.min(base.start, adjusted?.start ?? base.start) : 0;
+    const right = base ? Math.max(base.end, adjusted?.end ?? base.end) : total;
+    bounds = base && total > demoLen ? [Math.max(0, left - 5000), Math.min(total, right + 5000)] : [0,total];
+    const [min, max] = bounds, span = max - min;
+    const pct = n => 100 * (n - min) / span;
+    $('ticks').replaceChildren(...Array.from({length:5}, (_,i) => make('span','',tick(min+span*i/4,span))));
+    visibleNeedles = [];
+    for (const [id, items, final] of [['before-rail', cues, false],['after-rail', invalid ? [] : result.cues, true]]) {
+      const rail = $(id), fragment = document.createDocumentFragment();
+      const visible = items.filter(c => c.end > min && c.start <= max);
+      const step = Math.max(1, Math.ceil(visible.length / 500));
+      visible.forEach((c, i) => {
+        if (i % step && c.id !== selected) return;
+        const node = make('span', 'cue-bar' + (final ? ' final' : '') + (selected === c.id ? ' chosen' : ''));
+        node.style.left = Math.max(0, pct(c.start)) + '%';
+        node.style.width = Math.max(0, Math.min(100, pct(c.end)) - Math.max(0, pct(c.start))) + '%';
+        fragment.append(node);
+      });
+      for (const [key, p] of Object.entries(pins)) {
+        const value = final ? p?.target : p?.source;
+        if (value === undefined || value < min || value > max) continue;
+        const m = make('span', 'anchor-marker ' + key);
+        m.style.left = 'min(calc(100% - 1px), ' + pct(value) + '%)';
+        fragment.append(m);
+      }
+      const needle = make('span','needle'); fragment.append(needle); visibleNeedles.push(needle);
+      rail.replaceChildren(fragment);
+    }
+    const flags = [];
+    if (result.dropped) flags.push(result.dropped + ' entirely before zero · omitted');
+    if (result.clipped) flags.push(result.clipped + ' start' + (result.clipped === 1 ? '' : 's') + ' trimmed at zero');
+    if (result.lengthened) flags.push(result.lengthened + ' sub-millisecond cue' + (result.lengthened === 1 ? '' : 's') + ' kept at 1 ms');
+    if (invalid) flags.push('Corrected track is unavailable until the anchors are valid');
+    const originalStyle = base && total > demoLen ? 'Cue ' + selected + ' detail' : 'Whole file';
+    const subsampled = cues.length > 500 && (!base || total <= demoLen);
+    $('timeline-info').textContent = originalStyle + ' · ' + (flags.length ? flags.join(' · ') + '.' : 'The purple line is the preview playhead.') + (subsampled ? ' Dense tracks show representative cues.' : '');
+  }
+  function patchRows() {
+    for (const row of $('cue-list').querySelectorAll('.cue-row')) {
+      const n = Number(row.dataset.cue), adjusted = result.byId.get(n), flag = result.flags.get(n);
+      const dst = row.querySelector('[data-result]');
+      row.classList.toggle('chosen', n === selected);
+      dst.textContent = invalid ? '—' : adjusted ? C.stamp(adjusted.start) : 'Omitted';
+      dst.title = flag ?? '';
+      dst.classList.toggle('warn', !invalid && !adjusted);
+      dst.classList.toggle('correct', invalid || !!adjusted);
+    }
+  }
+  function drawRows() {
+    const needle = $('search').value.trim().toLowerCase();
+    filtered = cues.filter(c => !needle || C.plain(c.text).toLowerCase().includes(needle) || String(c.id) === needle);
+    page = Math.max(0,Math.min(page,Math.ceil(filtered.length / perPage) - 1));
+    const lo = page * perPage, hi = Math.min(filtered.length, lo + perPage);
+    const rows = [];
+    for (const c of filtered.slice(lo,hi)) {
+      const row = make('div','cue-row'); row.dataset.cue = c.id; row.setAttribute('role','listitem');
+      const focus = make('button','cue-review'); focus.type = 'button';
+      focus.append(make('small','',String(c.id).padStart(2,'0')),make('span','',C.plain(c.text)));
+      focus.setAttribute('aria-description','Seek to this cue in the active track');
+      focus.addEventListener('click', () => selectCue(c));
+      const source = make('span','cue-time',C.stamp(c.start));
+      const dest = make('span','cue-time correct'); dest.dataset.result = '';
+      const buttons = make('div','cue-buttons');
+      for (const label of ['A','B']) {
+        const b = make('button','','Use for ' + label); b.type = 'button';
+        b.setAttribute('aria-label','Use for ' + label + ' (cue ' + c.id + ')');
+        b.addEventListener('click',() => {
+          selectCue(c);
+          $(label.toLowerCase()+'-source').value = C.stamp(c.start);
+          sync();
+          $(label.toLowerCase()+'-target').focus();
+        });
+        buttons.append(b);
+      }
+      row.append(focus,source,dest,buttons); rows.push(row);
+    }
+    if (!rows.length) rows.push(make('div','cue-empty','No cue matches your search.'));
+    $('cue-list').replaceChildren(...rows);
+    $('pagination-info').textContent = filtered.length ? (lo+1) + '–' + hi + ' of ' + filtered.length : '0 matches';
+    $('earlier').disabled = page === 0;
+    $('later').disabled = hi >= filtered.length;
+    patchRows();
+  }
+  function selectCue(c) {
+    selected = c.id;
+    const adjusted = result.byId.get(c.id);
+    const seekTo = mode === 'after' && !invalid && adjusted ? adjusted.start : c.start;
+    pause(); setPosition(seekTo); renderRail(); patchRows(); updateOverlay();
+  }
+  function setMode(next) {
+    mode = next;
+    $('preview-before').setAttribute('aria-pressed',String(mode === 'before'));
+    $('preview-after').setAttribute('aria-pressed',String(mode === 'after'));
+    updateOverlay();
+  }
+  function loadDemo(msg = false) {
+    ++readKey;
+    removeVideo();
+    isDemo = true; cues = demo; name = 'north-pier.srt'; page = 0; selected = 8;
+    $('search').value = '';
+    const times = [4000,4400,34000,35600];
+    fields.forEach((id,i) => { $(id).value = C.stamp(times[i]); });
+    position = 35600;
+    sync(); setMode('after'); updateInputs(); drawRows();
+    showNotice(msg ? 'North Pier sample loaded. Compare Original and Corrected at the current cue.' : '');
+  }
+  $('demo-reset').addEventListener('click',() => loadDemo(true));
+  $('help').setAttribute('aria-controls','anchor-help');
+  $('help').setAttribute('aria-expanded','false');
+  $('help').addEventListener('click',() => {
+    $('anchor-help').hidden = !$('anchor-help').hidden;
+    $('help').setAttribute('aria-expanded', String(!$('anchor-help').hidden));
+  });
+  $('srt-file').addEventListener('change', async e => {
+    const f = e.target.files?.[0];
+    e.target.value = '';
+    if (!f) return;
+    const key = ++readKey;
+    try {
+      if (f.size > C.INPUT_BYTES) throw new Error('This subtitle file is over the 5 MiB limit.');
+      const next = C.parseSrt(C.decode(await f.arrayBuffer()));
+      if (key !== readKey) return;
+      pause(); cues = next; name = f.name; page = 0; selected = null; isDemo = false;
+      $('search').value = '';
+      fields.forEach(id => { $(id).value = ''; });
+      position = 0;
+      sync(); setPosition(0); setMode('after'); updateInputs(); drawRows();
+      showNotice('Subtitle loaded. Select a cue below and set its video start.');
+    } catch (err) {
+      if (key === readKey) showNotice(err.message + ' The current project is unchanged.', 'error');
+    }
+  });
+  if (!globalThis.URL?.createObjectURL) $('video-file').disabled = true;
+  $('video-file').addEventListener('change', e => {
+    const f = e.target.files?.[0]; e.target.value = '';
+    if (!f) return;
+    if (!f.size) { showNotice('This video file is empty.', 'error'); return; }
+    removeVideo();
+    videoUrl = URL.createObjectURL(f);
+    video.src = videoUrl;
+    position = 0;
+    updateMedia(); updateOverlay(); showNotice('Opening the local video…');
+  });
+  video.addEventListener('loadedmetadata', () => {
+    if (!videoUrl || video.currentSrc !== videoUrl) return;
+    if (!Number.isFinite(video.duration) || video.duration <= 0 || video.duration * 1000 > C.LIMIT) {
+      removeVideo(); updateMedia(); setPosition(position,false); renderRail(); updateOverlay();
+      showNotice('This video has no usable duration. Try an MP4 or WebM supported by your browser.', 'error'); return;
+    }
+    duration = Math.round(video.duration * 1000);
+    updateMedia(); setPosition(0,false); renderRail(); updateOverlay(); showNotice('Local video ready. Its file never leaves this device.');
+  });
+  video.addEventListener('error', () => {
+    if (!videoUrl || video.currentSrc !== videoUrl) return;
+    removeVideo(); updateMedia(); setPosition(position,false); renderRail(); updateOverlay();
+    showNotice('Your browser couldn’t play this video. Try MP4 or WebM, or enter known times without video.', 'error');
+  });
+  video.addEventListener('timeupdate', () => {
+    if (videoUrl && duration) setPosition(video.currentTime*1000,false);
+  });
+  video.addEventListener('play', () => { if (videoUrl) { playing = true; playButton(); } });
+  video.addEventListener('pause', () => { if (videoUrl) { playing = false; playButton(); } });
+  video.addEventListener('ended', pause);
+  $('play').addEventListener('click', async () => {
+    if (playing || (videoUrl && !video.paused)) { pause(); return; }
+    const limit = playLimit();
+    if (position >= limit - 1) setPosition(0);
+    if (videoUrl && duration > 0) {
+      try { await video.play(); }
+      catch (err) { if (err.name !== 'AbortError') showNotice('Playback did not start: try a supported local video.', 'error'); }
+    } else if (isDemo) {
+      playing = true; playButton(); lastFrame = performance.now();
+      animation = requestAnimationFrame(frame);
+    }
+  });
+  $('scrub').addEventListener('input', (e) => setPosition(Number(e.target.value)));
+  for (const [id,delta] of [['nudge-back',-100],['nudge-next',100]]) $(id).addEventListener('click',() => {
+    pause(); setPosition(position+delta);
+  });
+  $('scrub').addEventListener('keydown', e => {
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+      e.preventDefault(); pause(); setPosition(position+(e.key==='ArrowLeft'?-100:100));
+    }
+  });
+  $('preview-before').addEventListener('click',() => setMode('before'));
+  $('preview-after').addEventListener('click',() => setMode('after'));
+  fields.forEach(id => $(id).addEventListener('input', sync));
+  for (const ord of ['a','b']) $(''+ord+'-grab').addEventListener('click',() => {
+    pause(); $(ord+'-target').value = C.stamp(position); sync();
+  });
+  $('reset').addEventListener('click',() => {
+    fields.forEach(id => { $(id).value = ''; });
+    sync();
+  });
+  $('search').addEventListener('input',() => { page = 0; drawRows(); });
+  for (const [id, delta] of [['earlier',-1],['later',1]]) $(id).addEventListener('click',() => { page += delta; drawRows(); });
+  $('download').addEventListener('click', () => {
+    if (invalid || !pins.a || !result.cues.length) return;
+    const blob = new Blob([C.exportSrt(result.cues)],{type:'application/x-subrip;charset=utf-8'});
+    const url = URL.createObjectURL(blob);
+    const filename = name.replace(/\.srt$/i,'').slice(0,100) + '.fixed.srt';
+    const a = make('a'); a.href = url; a.download = filename;
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    showNotice('Saved ' + filename + '. The original subtitle is unchanged.');
+  });
+  loadDemo();
+  playButton();
+})();</script>
+</body>
+</html>
+

@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="description" content="Fix SRT subtitle delay and gradual drift in your browser. Two anchors, local video preview, and an offline download.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; media-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Cuebridge — Subtitle timing workbench</title>
+<style>/*__CSS__*/</style>
+</head>
+<body>
+<a class="skip" href="#workbench">Skip to workbench</a>
+<header class="mast"><div class="mast-inner">
+  <div class="brand"><svg width="33" height="33" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#251d35"/><path d="M9 15h10l4 5h8M9 25h10l4-5h8" fill="none" stroke="#dcd0ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="10" cy="15" r="3" fill="#a98bff"/><circle cx="10" cy="25" r="3" fill="#f1e9ff"/><circle cx="31" cy="20" r="3" fill="#dcd0ff"/></svg><span>Cuebridge</span></div>
+  <span class="mast-divider"></span><span class="mast-label">Subtitle timing workbench</span>
+  <span class="offline"><span class="on"></span> Offline · stays on device</span>
+</div></header>
+<main class="wrap" id="workbench">
+  <section class="intro" aria-labelledby="title">
+    <div><p class="eyebrow"><span class="eyebrow-line"></span> POST-PRODUCTION / SUBRIP</p><h1 id="title">Fix the <em>drift.</em></h1><p class="lede">Match captions to the moment they’re spoken, even when a simple shift isn’t enough.</p></div>
+    <button type="button" class="quiet" id="demo-reset"><span aria-hidden="true">↺</span> Load sample</button>
+  </section>
+  <div class="filebar" aria-label="Project files">
+    <div class="filehead"><span class="file-glyph" aria-hidden="true">SRT</span><div class="filemeta"><b id="project-name">north-pier.srt</b><span id="project-detail">Sample · 10 cues</span></div></div>
+    <div class="file-actions">
+      <label class="file-button" for="srt-file">Open SRT<input id="srt-file" type="file" accept=".srt,application/x-subrip,text/plain"></label>
+      <label class="file-button" for="video-file">Add local video<input id="video-file" type="file" accept="video/*,.mkv,.mp4,.webm,.mov"></label>
+    </div>
+  </div>
+  <p id="notice" role="status" class="notice" hidden></p>
+  <div class="top-grid">
+    <section class="card monitor" aria-labelledby="preview-title">
+      <div class="card-head"><div><div class="section-no"><span>01</span> PREVIEW</div><h2 id="preview-title">Watch the timing</h2></div><div id="source-badge" class="badge">Sample scene</div></div>
+      <div class="screen" id="screen">
+        <div id="scene" class="scene" aria-hidden="true">
+          <svg viewBox="0 0 760 340" preserveAspectRatio="xMidYMid slice" width="760" height="340">
+          <defs>
+            <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#18152b"/><stop offset=".54" stop-color="#694e74"/><stop offset="1" stop-color="#bf8090"/></linearGradient>
+            <linearGradient id="water" x2="0" y2="1"><stop stop-color="#514260"/><stop offset=".58" stop-color="#272538"/><stop offset="1" stop-color="#171825"/></linearGradient>
+            <radialGradient id="lamp"><stop stop-color="#ffe0ab" stop-opacity=".65"/><stop offset="1" stop-color="#ff9c8b" stop-opacity="0"/></radialGradient>
+            <pattern id="lines" width="8" height="5" patternUnits="userSpaceOnUse"><path d="M0 .5h8" stroke="#fff" opacity=".045"/></pattern>
+          </defs>
+          <path d="M0 0h760v205H0z" fill="url(#sky)"/>
+          <path d="M0 199l107-39 71 16 68-25 124 31 61-18 79 21 75-23 175 40v28H0z" fill="#282336"/>
+          <path d="M0 205h760v135H0z" fill="url(#water)"/>
+          <path d="M0 224l147-6m27 15h183m66-13 274 3M22 257l108 1m152-4h98m134 5 118-3m14-20h89M96 284l128 2m373-8h109m-414 29h230M3 304h115m459 16h149" stroke="#b78baf" opacity=".22"/>
+          <path d="M413 231h295v9H401zm-20-1 19-9 297 1v9zM436 238h6v42h-6zm185 0h7v32h-7zM693 238h6v34h-6z" fill="#191824"/>
+          <path d="M655 225v-80m-15 5 15-8 15 8m-24 1 2 10h14l2-10z" stroke="#1a1723" stroke-width="3" fill="#272132"/>
+          <ellipse cx="655" cy="154" rx="61" ry="44" fill="url(#lamp)"/>
+          <path d="M650 152h11l-1 6h-9z" fill="#ffdfae"/><path d="M650 247h10m-17 6h22m-13 8h9" stroke="#ffd2aa" opacity=".36"/>
+          <path d="M0 0h760v340H0z" fill="url(#lines)"/>
+          </svg>
+          <span class="scene-slate">NORTH PIER<span> / </span> TIMING STUDY</span>
+        </div>
+        <div id="empty-scene" class="empty-scene" hidden><span>CC</span><strong>Sync without a video</strong><small>Enter known timestamps, or add a local video to find them.</small></div>
+        <video id="video" playsinline preload="metadata" aria-label="Local video preview" hidden></video>
+        <output id="overlay" class="overlay" aria-live="off"></output>
+      </div>
+      <div class="transport">
+        <button id="play" type="button" aria-label="Play preview" class="play" title="Play or pause preview"></button>
+        <label class="sr" for="scrub">Preview position</label><input id="scrub" type="range" min="0" max="48000" value="35600" step="1">
+        <output id="play-time" aria-live="off" class="play-time">00:00:35.600</output>
+      </div>
+      <div class="preview-foot">
+        <div class="seg" role="group" aria-label="Caption tracks"><button id="preview-before" type="button" aria-pressed="false">Original</button><button id="preview-after" type="button" aria-pressed="true">Corrected</button></div>
+        <div class="nudge" role="group" aria-label="Fine seek"><button id="nudge-back" type="button" aria-label="−0.1 s: seek backward">−0.1 s</button><button id="nudge-next" type="button" aria-label="+0.1 s: seek forward">+0.1 s</button></div>
+      </div>
+      <div class="preview-meta"><p id="preview-info">A synthetic picture and clock; no audio.</p>
+      </div>
+    </section>
+    <section class="card anchors" aria-labelledby="anchors-title">
+      <div class="card-head"><div><div class="section-no"><span>02</span> ALIGN</div><h2 id="anchors-title">Set your anchors</h2></div><button id="help" type="button" aria-label="How to set anchors" class="help">?</button></div>
+      <p class="anchor-intro">Pick a line early and another late. Enter when each line actually starts in the video.</p>
+      <p id="anchor-help" class="info" hidden>On a cue below, choose <b>Use for A</b> or <b>Use for B</b>. Play or scrub the video, pause on the first spoken sound, then choose <b>Use playhead</b>. One anchor shifts. Two anchors also correct growing drift.</p>
+      <div class="anchor-head" aria-hidden="true"><span>ANCHOR</span><span>SUBTITLE START</span><span>VIDEO START</span></div>
+      <div class="anchor-entry"><span class="anchor-key key-a" aria-hidden="true">A</span><div><label class="sr" for="a-source">Anchor A subtitle start</label><input id="a-source" type="text" maxlength="18" aria-describedby="anchor-format" placeholder="00:04.000"></div><div><label class="sr" for="a-target">Anchor A video start</label><input id="a-target" type="text" maxlength="18" aria-describedby="anchor-format" placeholder="00:04.400"><button type="button" id="a-grab" class="use-time">Use playhead<span class="sr"> for A</span></button></div></div>
+      <div class="anchor-entry"><span class="anchor-key key-b" aria-hidden="true">B</span><div><label class="sr" for="b-source">Anchor B subtitle start</label><input id="b-source" type="text" maxlength="18" aria-describedby="anchor-format" placeholder="Optional"></div><div><label class="sr" for="b-target">Anchor B video start</label><input id="b-target" type="text" maxlength="18" aria-describedby="anchor-format" placeholder="Optional"><button type="button" id="b-grab" class="use-time">Use playhead<span class="sr"> for B</span></button></div></div>
+      <p id="anchor-format" class="sr">Use seconds or a clock value, for example 4.4 or 00:00:04.400.</p>
+      <div class="model" id="model"><span id="model-label">Drift + offset</span><span id="model-explain">An offset-only fix would miss by 1.200 s at B.</span></div>
+      <div class="anchor-deltas" id="anchor-deltas" hidden>
+        <div><span>EARLY · A</span><b id="delta-a"></b></div>
+        <svg viewBox="0 0 50 22" width="50" height="22" aria-hidden="true"><path d="M5 14H45" stroke="#d9cce8" stroke-dasharray="3 3"/><path id="drift-line" d="M5 14L45 7" stroke="#8155bf" stroke-width="1.5"/><circle cx="5" cy="14" r="3" fill="#8155bf"/><circle id="drift-dot" cx="45" cy="7" r="3" fill="#2a6f5c"/></svg>
+        <div><span>LATE · B</span><b id="delta-b"></b></div>
+      </div>
+      <p id="anchor-error" class="error" role="alert" hidden></p>
+      <div class="anchor-actions"><button type="button" class="clear" id="reset">Clear anchors</button><button type="button" class="export" id="download"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2v11m-4-4 4 4 4-4M4 13v4h12v-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg> Save fixed SRT</button></div>
+    </section>
+  </div>
+  <section class="card timeline" aria-labelledby="timeline-title">
+    <div class="card-head"><div><div class="section-no"><span>03</span> COMPARE</div><h2 id="timeline-title">See what moved</h2></div><div class="stats"><div><span>OFFSET AT 0</span><b id="offset">+240 ms</b></div><div><span>TIME SCALE</span><b id="scale">1.04×</b></div><div><span>MAX SHIFT</span><b id="maxshift">2.080 s</b></div></div></div>
+    <div class="rail-panel">
+      <div class="ruler"><span></span><div class="ticks" id="ticks"></div></div>
+      <div class="rail-row"><span><i class="legend before"></i>Original</span><div class="rail" id="before-rail" aria-hidden="true"></div></div>
+      <div class="rail-row"><span><i class="legend after"></i>Corrected</span><div class="rail" id="after-rail" aria-hidden="true"></div></div>
+    </div>
+    <p class="timeline-foot" id="timeline-info">Choose a cue to focus around it. The purple line is the preview playhead.</p>
+  </section>
+  <section class="card cue-card" aria-labelledby="cue-title">
+    <div class="card-head"><div><div class="section-no"><span>04</span> REVIEW</div><h2 id="cue-title">Cue list</h2></div><div class="cue-search"><label class="sr" for="search">Search subtitle text</label><input id="search" type="search" maxlength="160" placeholder="Find a line…"></div></div>
+    <div class="cue-labels" aria-hidden="true"><span>LINE</span><span>ORIGINAL START</span><span>CORRECTED START</span><span>SET ANCHOR</span></div>
+    <div id="cue-list" role="list" aria-label="Subtitle cues"></div>
+    <div class="pagination"><button id="earlier" type="button" class="quiet">← Previous</button><span id="pagination-info"></span><button id="later" type="button" class="quiet">Next →</button></div>
+  </section>
+  <footer><span>Cuebridge · Subtitle timing, not text editing.</span><span>SubRip (.srt) in → SubRip (.srt) out. Nothing uploaded.</span></footer>
+</main>
+<script>/*__ENGINE__*/</script>
+<script>/*__APP__*/</script>
+</body>
+</html>
+
