@@ -1,0 +1,1 @@
+{"name":"cuebridge","version":"1.0.0","private":true,"description":"Offline SRT subtitle sync workbench","scripts":{"build":"node build.mjs","test":"node --test tests/engine.test.cjs","test:browser":"python tests/browser.py"}}
